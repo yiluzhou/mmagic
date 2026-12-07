@@ -1,11 +1,14 @@
-# Python 3.13+ and PyTorch 2.10+ (modernize-2026 branch)
+# Python 3.13+ and PyTorch 2.10+ (optimize-2026 branch)
 
-The `modernize-2026` branch runs on Python 3.13 and 3.14, PyTorch 2.10 to
-2.15, CUDA 13, NumPy 2 and OpenCV 5, with current releases of diffusers
-(0.43) and transformers (5.x). The released MMEngine and MMCV packages do
-not support this stack, and MMCV publishes no wheels for it, so both are
-built from their `modernize-2026` branches, as is MMDetection (needed by a
-few models and the tests). The sections further down describe the older
+The `optimize-2026` branch trains, validates and tests faster than
+`modernize-2026`, with the same results; see
+[Training and test speed](#training-and-test-speed). Like `modernize-2026`
+it runs on Python 3.13 and 3.14, PyTorch 2.10 to 2.15, CUDA 13, NumPy 2 and
+OpenCV 5, with current releases of diffusers (0.43) and transformers (5.x).
+The released MMEngine and MMCV packages do not support this stack, and MMCV
+publishes no wheels for it, so both are built from their `optimize-2026`
+branches, and MMDetection (needed by a few models and the tests) from its
+`modernize-2026` branch. The sections further down describe the older
 stack and do not apply to this branch.
 
 Tested combinations (Linux, RTX 3090):
@@ -80,11 +83,11 @@ python -c "import torch; print(torch.__version__, torch.version.cuda, torch.cuda
 export TORCH_CUDA_ARCH_LIST="8.6"   # your GPU
 export MAX_JOBS=8                    # parallel compile jobs; lower it if memory runs out
 pip install -U pip setuptools wheel ninja numpy opencv-python-headless
-pip install "mmengine @ git+https://github.com/yiluzhou/mmengine.git@modernize-2026"
-FORCE_CUDA=1 pip install --no-build-isolation -v "mmcv @ git+https://github.com/yiluzhou/mmcv.git@modernize-2026"
+pip install "mmengine @ git+https://github.com/yiluzhou/mmengine.git@optimize-2026"
+FORCE_CUDA=1 pip install --no-build-isolation -v "mmcv @ git+https://github.com/yiluzhou/mmcv.git@optimize-2026"
 pip install --no-build-isolation "mmdet @ git+https://github.com/yiluzhou/mmdetection.git@modernize-2026"
 
-git clone -b modernize-2026 https://github.com/yiluzhou/mmagic.git
+git clone -b optimize-2026 https://github.com/yiluzhou/mmagic.git
 cd mmagic
 pip install -r requirements/runtime.txt
 pip install --no-build-isolation -e .
@@ -108,7 +111,7 @@ With a CUDA 13 toolkit installed on the system:
 export CUDA_HOME=/usr/local/cuda-13.4   # or wherever your toolkit is
 export PATH=$CUDA_HOME/bin:$PATH
 
-git clone -b modernize-2026 https://github.com/yiluzhou/mmagic.git
+git clone -b optimize-2026 https://github.com/yiluzhou/mmagic.git
 cd mmagic
 uv venv --python 3.13
 source .venv/bin/activate
@@ -117,8 +120,8 @@ uv pip install torch==2.15.0 torchvision==0.29.2 --index-url https://download.py
 export TORCH_CUDA_ARCH_LIST="8.6"   # your GPU
 export MAX_JOBS=8
 uv pip install setuptools wheel ninja numpy opencv-python-headless
-uv pip install "mmengine @ git+https://github.com/yiluzhou/mmengine.git@modernize-2026"
-FORCE_CUDA=1 uv pip install --no-build-isolation -v "mmcv @ git+https://github.com/yiluzhou/mmcv.git@modernize-2026"
+uv pip install "mmengine @ git+https://github.com/yiluzhou/mmengine.git@optimize-2026"
+FORCE_CUDA=1 uv pip install --no-build-isolation -v "mmcv @ git+https://github.com/yiluzhou/mmcv.git@optimize-2026"
 uv pip install --no-build-isolation "mmdet @ git+https://github.com/yiluzhou/mmdetection.git@modernize-2026"
 uv pip install -r requirements/runtime.txt
 uv pip install --no-build-isolation -e .
@@ -132,12 +135,12 @@ access as described in MMSegmentation's
 [Docker](https://github.com/yiluzhou/mmsegmentation/blob/modernize-2026/docs/en/get_started.md#docker)
 section (Docker Engine and the NVIDIA Container Toolkit, or Docker Desktop
 on Windows), then build the image from the
-[Dockerfile](https://github.com/yiluzhou/mmagic/blob/modernize-2026/docker/Dockerfile),
+[Dockerfile](https://github.com/yiluzhou/mmagic/blob/optimize-2026/docker/Dockerfile),
 which starts from the official PyTorch image (PyTorch 2.15.0, CUDA 13.4,
 cuDNN 9, Python 3.12):
 
 ```shell
-git clone -b modernize-2026 https://github.com/yiluzhou/mmagic.git
+git clone -b optimize-2026 https://github.com/yiluzhou/mmagic.git
 cd mmagic
 docker build -t mmagic --build-arg TORCH_CUDA_ARCH_LIST=8.6 docker/
 docker run --gpus all --shm-size=8g -it \
@@ -152,8 +155,9 @@ docker run --gpus all --shm-size=8g -it \
 | `TORCH_CUDA_ARCH_LIST` | `7.5 8.0 8.6 8.9 9.0 10.0 12.0+PTX` | GPUs to compile MMCV for. One value builds much faster; the default runs on every CUDA 13 GPU.     |
 | `PYTORCH`, `CUDA`      | `2.15.0`, `13.4`                    | Base image `pytorch/pytorch:${PYTORCH}-cuda${CUDA}-cudnn9-devel`, for example `2.10.0` and `13.0`. |
 | `FORK`                 | `https://github.com/yiluzhou`       | Where the repositories are cloned from.                                                            |
-| `MMAGIC_BRANCH`        | `modernize-2026`                    | Branch of MMagic.                                                                                  |
-| `BRANCH`               | `modernize-2026`                    | Branch of MMEngine, MMCV and MMDetection.                                                          |
+| `MMAGIC_BRANCH`        | `optimize-2026`                     | Branch of MMagic.                                                                                  |
+| `BRANCH`               | `optimize-2026`                     | Branch of MMEngine and MMCV.                                                                       |
+| `MODERNIZE_BRANCH`     | `modernize-2026`                    | Branch of MMDetection, which has no `optimize-2026` branch.                                        |
 
 The image is built from the branches on GitHub, not from your local files;
 rebuild with `--no-cache` to pick up new commits. Your datasets appear under
@@ -204,6 +208,53 @@ train or test a model as described in [Train and test](../user_guides/train_test
 To run super-resolution models with ONNX Runtime or TensorRT, see
 [Deploy models with MMDeploy](../user_guides/deploy.md).
 
+### Training and test speed
+
+What is faster on the `optimize-2026` branch, by default and with the same
+results (200 deterministic training iterations of EDSR and ESRGAN, with a
+validation at the end, give bit-identical weights, optimizer state, losses
+and validation metrics on both branches; tests give the same metrics):
+
+- **Validation and testing:** PSNR, SSIM and the other per-image metrics
+  computed on the CPU run on a background thread while the model processes
+  the next images, and SSIM computes the three channels in parallel.
+- **Data transfer:** a training batch goes to the GPU in a few copies
+  instead of one copy per image (MMEngine `optimize-2026`), which the GPU
+  no longer waits for.
+- **Memory:** `tools/train.py` and `tools/test.py` enable PyTorch's
+  expandable CUDA memory segments, unless `PYTORCH_CUDA_ALLOC_CONF` is set
+  (set it to `expandable_segments:False` for the previous behaviour).
+
+On one RTX 3090 with the `tools/train.py` and `tools/test.py` defaults:
+
+| Job                                                                  | `modernize-2026` | `optimize-2026` |
+| -------------------------------------------------------------------- | ---------------- | --------------- |
+| Test EDSR x4 on Set5, Set14 and DIV2K val (119 images)               | 62 s             | 51 s            |
+| Test ESRGAN x4, same images                                          | 99 s             | 62 s            |
+| Train ESRGAN x4 (GAN, batch 16, 128 x 128 crops), time per iteration | 0.281 s          | 0.254 s         |
+| Train EDSR x4 (batch 16), time per iteration                         | 0.134 s          | 0.134 s         |
+
+The EDSR training above reads whole DIV2K images and decodes two 2K PNG
+files per sample, so it waits for data on both branches; MMagic's DIV2K
+configs expect the images cut into 480 x 480 sub-images
+(`tools/dataset_converters/div2k`), which decode much faster.
+
+Mixed precision is opt-in, because it changes the numerics:
+
+- `--amp` trains with float16 autocast and dynamic loss scaling;
+  `--amp-dtype bfloat16` uses bfloat16 instead (Ampere or newer GPUs).
+- `--channels-last` makes the data preprocessor return channels-last (NHWC)
+  batches.
+
+For these super-resolution networks they save memory but not time on an
+RTX 3090: `--amp` halves the peak memory of EDSR (0.85 -> 0.45 GB) and
+ESRGAN (4.6 -> 2.7 GB), but ESRGAN trains at 0.30 s per iteration with
+float16, 0.29 s with bfloat16 or with `--channels-last`, and 0.28 s with
+both, against 0.25 s in full precision. With `--amp` the short trainings above
+reach the PSNR of full-precision training on `modernize-2026` (two seeds,
+DIV2K val): EDSR 27.82 dB (27.82), ESRGAN 26.83 dB (26.80 over four seeds,
+which vary by 0.9 dB).
+
 ### Edit MMagic and train from your own folder
 
 The Conda and uv steps install MMagic in editable mode (`-e`): Python loads
@@ -225,7 +276,7 @@ than the steps above, activate the environment and install it from there:
 
 ```shell
 cd my_project
-git clone -b modernize-2026 https://github.com/yiluzhou/mmagic.git
+git clone -b optimize-2026 https://github.com/yiluzhou/mmagic.git
 pip install -r mmagic/requirements/runtime.txt
 pip install --no-build-isolation -e mmagic
 # in a uv environment: uv pip install ... instead of pip install ...

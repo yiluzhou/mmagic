@@ -339,6 +339,9 @@ def test_random_blur():
 
 
 def test_degradations_with_shuffle():
+    # ten random downscalings of the 8 x 8 image below can reach a size of
+    # 0, which cv2.resize rejects: fix the random draws
+    np.random.seed(0)
     results = {}
     results['lq'] = np.ones((8, 8, 3)).astype(np.uint8)
 

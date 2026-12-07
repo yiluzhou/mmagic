@@ -1,3 +1,320 @@
+# Python 3.13+ and PyTorch 2.10+ (modernize-2026 branch)
+
+The `modernize-2026` branch runs on Python 3.13 and 3.14, PyTorch 2.10 to
+2.15, CUDA 13, NumPy 2 and OpenCV 5, with current releases of diffusers
+(0.43) and transformers (5.x). The released MMEngine and MMCV packages do
+not support this stack, and MMCV publishes no wheels for it, so both are
+built from their `modernize-2026` branches, as is MMDetection (needed by a
+few models and the tests). The sections further down describe the older
+stack and do not apply to this branch.
+
+Tested combinations (Linux, RTX 3090):
+
+| Python | PyTorch | torchvision | CUDA |
+| ------ | ------- | ----------- | ---- |
+| 3.13   | 2.15.0  | 0.29.2      | 13.4 |
+| 3.13   | 2.10.0  | 0.25.0      | CPU  |
+| 3.14   | 2.15.0  | 0.29.2      | CPU  |
+
+Checked against MMagic 1.2.0dev0 on Python 3.9 and PyTorch 2.0 (with
+diffusers 0.24 and transformers 4.37):
+
+- The unit tests pass (the three ArcFace tests use random weights: the
+  released ArcFace weights were hosted on download.openxlab.org.cn, which no
+  longer exists).
+- All 254 configs load and build their models the same way.
+- Nine released super-resolution models (EDSR x2/x3/x4, SRCNN, RDN,
+  ESRGAN-PSNR, ESRGAN, SwinIR, RealESRNet) give the same PSNR on Set5,
+  Set14 and the DIV2K validation set within 0.0005 dB; DeepFillv2, AOT-GAN
+  and StyleGAN2 produce the same images up to GPU rounding (at least 97 % of
+  the pixels identical, the others within a few grey levels), and Stable
+  Diffusion v1.5 (diffusers 0.43 against 0.24) the same images at 50 to
+  56 dB PSNR from the same seeds.
+- Short trainings on DIV2K reach the same PSNR within the seed-to-seed
+  spread: EDSR x4 from scratch (5,000 iterations, two seeds) 27.82 dB on
+  DIV2K val (1.2.0dev0: 27.84), ESRGAN x4 GAN training from the ESRGAN-PSNR
+  model (2,000 iterations, four seeds) 26.80 dB (26.82).
+- Interrupted training resumes exactly (see
+  [Resume training](../user_guides/train_test.md#resume-training)).
+
+There are three ways to set it up; pick one:
+
+- [Conda](#conda): an environment managed by Conda, which can also provide
+  the CUDA toolkit.
+- [uv](#uv): a virtual environment in the MMagic folder, managed by
+  [uv](https://docs.astral.sh/uv/); needs a CUDA toolkit on the system.
+- [Docker](#docker): an image with everything built in; only Docker and the
+  NVIDIA driver are needed on the host.
+
+### Before you start
+
+- **Operating system:** Linux, or Windows through WSL2. The steps were tested
+  on Ubuntu under WSL2.
+- **GPU and driver:** an NVIDIA GPU of compute capability 7.5 or newer
+  (Turing, RTX 20 series, and later; CUDA 13 no longer supports older GPUs)
+  and an NVIDIA driver for CUDA 13 (release 580 or newer). Check with
+  `nvidia-smi --query-gpu=name,compute_cap --format=csv`. Under WSL2, install
+  the driver on Windows only.
+- **Tools (Conda and uv):** `git` and a C++ compiler (`sudo apt install build-essential` on
+  Ubuntu), and a CUDA 13 toolkit for compiling MMCV's CUDA operators, which
+  takes 10 to 30 minutes.
+
+`TORCH_CUDA_ARCH_LIST` sets the GPU architectures MMCV compiles for. Use your
+GPU's compute capability, for example `7.5` (RTX 20 series, T4), `8.0`
+(A100), `8.6` (RTX 30 series), `8.9` (RTX 40 series, L4), `9.0` (H100) or
+`12.0` (RTX 50 series); several values separated by spaces build for each.
+
+### Conda
+
+```shell
+conda create --name mmagic python=3.13 -y
+conda activate mmagic
+
+# a CUDA 13 toolkit for compiling MMCV, from Conda or one on the system
+conda install -y cuda-toolkit=13.4
+export CUDA_HOME=$CONDA_PREFIX
+
+pip install torch==2.15.0 torchvision==0.29.2 --index-url https://download.pytorch.org/whl/cu134
+python -c "import torch; print(torch.__version__, torch.version.cuda, torch.cuda.is_available())"
+
+export TORCH_CUDA_ARCH_LIST="8.6"   # your GPU
+export MAX_JOBS=8                    # parallel compile jobs; lower it if memory runs out
+pip install -U pip setuptools wheel ninja numpy opencv-python-headless
+pip install "mmengine @ git+https://github.com/yiluzhou/mmengine.git@modernize-2026"
+FORCE_CUDA=1 pip install --no-build-isolation -v "mmcv @ git+https://github.com/yiluzhou/mmcv.git@modernize-2026"
+pip install --no-build-isolation "mmdet @ git+https://github.com/yiluzhou/mmdetection.git@modernize-2026"
+
+git clone -b modernize-2026 https://github.com/yiluzhou/mmagic.git
+cd mmagic
+pip install -r requirements/runtime.txt
+pip install --no-build-isolation -e .
+```
+
+The PyTorch check should print `2.15.0+cu134 13.4 True`. To use a CUDA
+toolkit installed on the system instead of Conda's, skip the
+`conda install` line and set `CUDA_HOME` to it (for example
+`/usr/local/cuda-13.4`) and add `$CUDA_HOME/bin` to `PATH`. The toolkit's
+major version must be 13; another minor version also works.
+
+MMDetection is optional: without it MMagic works, except for the few models
+that use its components. It is installed from source because `mim install`
+does not run on Python 3.12 and newer.
+
+### uv
+
+With a CUDA 13 toolkit installed on the system:
+
+```shell
+export CUDA_HOME=/usr/local/cuda-13.4   # or wherever your toolkit is
+export PATH=$CUDA_HOME/bin:$PATH
+
+git clone -b modernize-2026 https://github.com/yiluzhou/mmagic.git
+cd mmagic
+uv venv --python 3.13
+source .venv/bin/activate
+
+uv pip install torch==2.15.0 torchvision==0.29.2 --index-url https://download.pytorch.org/whl/cu134
+export TORCH_CUDA_ARCH_LIST="8.6"   # your GPU
+export MAX_JOBS=8
+uv pip install setuptools wheel ninja numpy opencv-python-headless
+uv pip install "mmengine @ git+https://github.com/yiluzhou/mmengine.git@modernize-2026"
+FORCE_CUDA=1 uv pip install --no-build-isolation -v "mmcv @ git+https://github.com/yiluzhou/mmcv.git@modernize-2026"
+uv pip install --no-build-isolation "mmdet @ git+https://github.com/yiluzhou/mmdetection.git@modernize-2026"
+uv pip install -r requirements/runtime.txt
+uv pip install --no-build-isolation -e .
+```
+
+### Docker
+
+Only Docker and the NVIDIA driver are needed on the host; MMEngine, MMCV,
+MMDetection and MMagic are built inside the image. Set up Docker with GPU
+access as described in MMSegmentation's
+[Docker](https://github.com/yiluzhou/mmsegmentation/blob/modernize-2026/docs/en/get_started.md#docker)
+section (Docker Engine and the NVIDIA Container Toolkit, or Docker Desktop
+on Windows), then build the image from the
+[Dockerfile](https://github.com/yiluzhou/mmagic/blob/modernize-2026/docker/Dockerfile),
+which starts from the official PyTorch image (PyTorch 2.15.0, CUDA 13.4,
+cuDNN 9, Python 3.12):
+
+```shell
+git clone -b modernize-2026 https://github.com/yiluzhou/mmagic.git
+cd mmagic
+docker build -t mmagic --build-arg TORCH_CUDA_ARCH_LIST=8.6 docker/
+docker run --gpus all --shm-size=8g -it \
+    -v /path/to/datasets:/mmagic/data \
+    -v $PWD/work_dirs:/mmagic/work_dirs \
+    -v $HOME/.cache:/root/.cache \
+    mmagic
+```
+
+| Build argument         | Default                             | Meaning                                                                                            |
+| ---------------------- | ----------------------------------- | -------------------------------------------------------------------------------------------------- |
+| `TORCH_CUDA_ARCH_LIST` | `7.5 8.0 8.6 8.9 9.0 10.0 12.0+PTX` | GPUs to compile MMCV for. One value builds much faster; the default runs on every CUDA 13 GPU.     |
+| `PYTORCH`, `CUDA`      | `2.15.0`, `13.4`                    | Base image `pytorch/pytorch:${PYTORCH}-cuda${CUDA}-cudnn9-devel`, for example `2.10.0` and `13.0`. |
+| `FORK`                 | `https://github.com/yiluzhou`       | Where the repositories are cloned from.                                                            |
+| `MMAGIC_BRANCH`        | `modernize-2026`                    | Branch of MMagic.                                                                                  |
+| `BRANCH`               | `modernize-2026`                    | Branch of MMEngine, MMCV and MMDetection.                                                          |
+
+The image is built from the branches on GitHub, not from your local files;
+rebuild with `--no-cache` to pick up new commits. Your datasets appear under
+`data/` in the MMagic folder, where the configs look for them; the
+`.cache` mount keeps downloaded checkpoints and Hugging Face models between
+containers.
+
+### Optional extras
+
+```shell
+pip install -r requirements/optional.txt   # OpenAI CLIP, open_clip, PyQt5 (tools/gui), imageio-ffmpeg
+```
+
+Use `uv pip` instead of `pip` in a uv environment. CLIP (for CLIP loss and
+Disco Diffusion) is pinned to a newer commit of
+[openai/CLIP](https://github.com/openai/CLIP) than MMagic 1.2 used, because
+the old one no longer installs with current setuptools; the models are the
+same.
+
+Changes you may notice:
+
+- **diffusers and transformers:** the Stable Diffusion family, ControlNet,
+  ViCo, FastComposer and AnimateDiff use current diffusers and transformers
+  releases; MMagic adapts to the changes of transformers 5 (CLIP text
+  encoder layout, tokenizer behaviour).
+- **Stable Diffusion weights:** the Hugging Face repositories
+  `runwayml/stable-diffusion-v1-5` and `runwayml/stable-diffusion-inpainting`
+  no longer exist; the configs use their copies
+  `stable-diffusion-v1-5/stable-diffusion-v1-5` and
+  `stable-diffusion-v1-5/stable-diffusion-inpainting`.
+- **ArcFace:** the face-identity loss (`IDLossModel`, `FaceIdLoss`) downloads
+  its weights from download.openxlab.org.cn, which no longer exists; pass
+  `ir_se50_weights` with a copy of the IR-SE50 weights to use it.
+- **mediapipe** is no longer installed: MMagic does not use it, and
+  mediapipe 1.x breaks the import of `controlnet_aux`.
+- **face-alignment** 1.4 and newer work (it was pinned to 1.3.4).
+
+### Check the installation
+
+```shell
+python demo/mmagic_inference_demo.py --model-name esrgan \
+    --img tests/data/image/lq/baboon_x4.png --result-out-dir result.png
+```
+
+writes `result.png`, the 125 x 120 test image upscaled four times to
+500 x 480 with ESRGAN (the checkpoint is downloaded on first use). Then
+train or test a model as described in [Train and test](../user_guides/train_test.md).
+
+### Edit MMagic and train from your own folder
+
+The Conda and uv steps install MMagic in editable mode (`-e`): Python loads
+MMagic from the cloned folder, so changes to its code (a new data
+augmentation, a model, a loss) take effect the next time you start
+training, without reinstalling. Only MMagic needs to be installed this way;
+MMEngine, MMCV and MMDetection stay as installed above. A typical layout
+keeps the clone in your project folder:
+
+```text
+my_project/
+├── mmagic/            # your clone of MMagic, edited as you like
+├── my_config.py       # your configs
+└── data/              # your datasets (or a link to them)
+```
+
+**1. Install the clone in editable mode.** For a clone in another place
+than the steps above, activate the environment and install it from there:
+
+```shell
+cd my_project
+git clone -b modernize-2026 https://github.com/yiluzhou/mmagic.git
+pip install -r mmagic/requirements/runtime.txt
+pip install --no-build-isolation -e mmagic
+# in a uv environment: uv pip install ... instead of pip install ...
+```
+
+This replaces any MMagic installed in the environment before, editable or
+not. An environment holds one MMagic: to work on two clones at the same
+time, use one environment for each. Check which copy Python loads:
+
+```shell
+cd ~   # any folder except my_project, see below
+python -c "import mmagic; print(mmagic.__file__)"
+# /home/me/my_project/mmagic/mmagic/__init__.py
+```
+
+Import MMagic in Python started outside `my_project`, the folder that
+directly contains the clone. Started in `my_project` (`python -c ...`, the
+interactive prompt, or a script saved in `my_project`), Python takes the
+clone's top-level `mmagic` folder for the package: `mmagic.__file__` prints
+`None` and MMagic does not work. The tools are not affected:
+`python mmagic/tools/train.py` works from `my_project`, because Python looks
+for packages in the script's folder, not in the current one. To also run
+your own scripts in `my_project`, install the clone with
+`pip install --no-build-isolation -e mmagic --config-settings editable_mode=compat`
+instead, which puts the clone's folder on Python's path.
+
+**2. Change the code.** Edits to existing files take effect directly. A new
+module has to be imported somewhere so that its classes are registered,
+usually in the `__init__.py` of its folder. For example, a new transform in
+`mmagic/mmagic/datasets/transforms/my_transforms.py`:
+
+```python
+from mmcv.transforms import BaseTransform
+
+from mmagic.registry import TRANSFORMS
+
+
+@TRANSFORMS.register_module()
+class MyTransform(BaseTransform):
+
+    def transform(self, results):
+        ...
+        return results
+```
+
+and in `mmagic/mmagic/datasets/transforms/__init__.py`, add
+`from .my_transforms import MyTransform` and `'MyTransform'` to `__all__`.
+Configs can then use `dict(type='MyTransform')`. Without the import,
+training fails with a `KeyError` saying that `MyTransform` is not in the
+transform registry.
+
+**3. Train.** Run the clone's tools from your folder:
+
+```shell
+cd my_project
+python mmagic/tools/train.py my_config.py
+```
+
+- `_base_` paths in a config are relative to the config file, so
+  `my_project/my_config.py` can start from a config of the clone:
+  `_base_ = ['mmagic/configs/edsr/edsr_x4c64b16_1xb16-300k_div2k.py']`.
+- Dataset paths such as `data_root='data/DIV2K'`, and the default output
+  folder `work_dirs/<config name>`, are relative to the folder you run the
+  command in (`my_project` above), not to the clone.
+- Running `python /path/to/mmagic/tools/train.py` does not by itself make
+  Python use that clone: Python loads the MMagic that is installed in the
+  environment. If it was installed without `-e`, your changes are ignored
+  until you install the clone as in step 1.
+
+Reinstall (step 1 again) only after moving or renaming the clone's folder
+or changing `setup.py` or the `requirements/` files; `git pull` and
+switching branches need no reinstall.
+
+**Docker.** The image installs MMagic in editable mode from `/mmagic`.
+Mount your clone over it, and the container uses your code:
+
+```shell
+docker run --gpus all --shm-size=8g -it \
+    -v /path/to/my_project/mmagic:/mmagic \
+    -v /path/to/datasets:/mmagic/data \
+    -v /path/to/my_project:/project \
+    mmagic
+# inside the container
+python tools/train.py /project/my_config.py --work-dir /project/work_dirs/my_config
+```
+
+Training works with that alone. The inferencer's model names (such as
+`MMagicInferencer('esrgan')`) also need the links that the install creates
+in the clone; run `pip install --no-deps --no-build-isolation -e .` once in
+the container to make them. The links then belong to `root` on the host.
+
 # Installation
 
 In this section, you will know about:

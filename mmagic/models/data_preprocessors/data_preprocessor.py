@@ -14,8 +14,6 @@ from mmagic.registry import MODELS
 from mmagic.structures import DataSample
 from mmagic.utils.typing import SampleList
 
-CastData = Union[tuple, dict, DataSample, Tensor, list]
-
 
 @MODELS.register_module()
 class DataPreprocessor(ImgDataPreprocessor):
@@ -124,19 +122,6 @@ class DataPreprocessor(ImgDataPreprocessor):
         self._conversion_warning_raised = False  # flag for conversion warning
 
         self.stack_data_sample = stack_data_sample
-
-    def cast_data(self, data: CastData) -> CastData:
-        """Copying data to the target device.
-
-        Args:
-            data (dict): Data returned by ``DataLoader``.
-
-        Returns:
-            CollatedResult: Inputs and data sample at target device.
-        """
-        if isinstance(data, (str, int, float)):
-            return data
-        return super().cast_data(data)
 
     @staticmethod
     def _parse_channel_index(inputs) -> int:

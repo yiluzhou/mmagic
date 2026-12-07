@@ -207,7 +207,8 @@ class FastComposerTextEncoder(CLIPPreTrainedModel):
     def from_pretrained(model_name_or_path, **kwargs):
         """Init textEncoder with Stable Diffusion Model name or path."""
         model = CLIPTextModel.from_pretrained(model_name_or_path, **kwargs)
-        text_model = model.text_model
+        # transformers 5 removed the `text_model` submodule
+        text_model = getattr(model, 'text_model', model)
         return FastComposerTextEncoder(text_model)
 
     def __init__(self, text_model):

@@ -131,7 +131,7 @@ class ClipWrapper(nn.Module):
                 'CLIPTextModel.', 'current')
             return None
 
-        return self.model.text_model.embeddings.token_embedding
+        return self._text_transformer().embeddings.token_embedding
 
     def add_embedding(self, embeddings: Union[dict, List[dict]]):
         assert self.clip_type == 'huggingface', (
@@ -168,16 +168,21 @@ class ClipWrapper(nn.Module):
             'Only support add embedding for \'CLIPTextModel\' (CLIP).')
         embedding_layer = self.get_embedding_layer()
         if not isinstance(embedding_layer, EmbeddingLayerWithFixes):
-            self.model.text_model.embeddings.token_embedding = \
+            self._text_transformer().embeddings.token_embedding = \
                 EmbeddingLayerWithFixes(embedding_layer)
         print_log('Set embedding layer to EmbeddingLayerWithFixes', 'current')
 
     def unset_embedding_layer(self):
         wrapped_embedding_layer = self.model.embeddings
         if isinstance(wrapped_embedding_layer, EmbeddingLayerWithFixes):
-            self.model.text_model.embeddings.token_embedding = \
+            self._text_transformer().embeddings.token_embedding = \
                 wrapped_embedding_layer.wrapped
         print_log('Unset embedding layer.', 'current')
+
+    def _text_transformer(self):
+        """The CLIP text transformer of ``self.model``: its ``text_model``
+        before transformers 5, the model itself since."""
+        return getattr(self.model, 'text_model', self.model)
 
     def forward(self, *args, **kwargs):
         """Forward function."""

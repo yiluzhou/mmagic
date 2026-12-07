@@ -7,12 +7,13 @@ import imageio
 import numpy as np
 import torch
 import torchvision
+
 try:
-    from diffusers.pipelines.paint_by_example import \
-        PaintByExampleImageEncoder
+    from diffusers.pipelines.paint_by_example import PaintByExampleImageEncoder
 except ImportError:  # diffusers >= 0.32 moved it to the deprecated pipelines
     from diffusers.pipelines.deprecated.paint_by_example import \
         PaintByExampleImageEncoder
+
 from diffusers.pipelines.stable_diffusion import StableUnCLIPImageNormalizer
 from diffusers.schedulers import DDPMScheduler
 from einops import rearrange
@@ -817,6 +818,24 @@ def convert_ldm_vae_checkpoint(checkpoint, config):
     return new_checkpoint
 
 
+def _load_text_model_state_dict(text_model, state_dict):
+    """Load a CLIP text encoder state dict with ``text_model.`` keys.
+
+    transformers 5 removed the ``text_model`` submodule of ``CLIPTextModel``;
+    its parameters are attributes of the model itself.
+    """
+    if not hasattr(text_model, 'text_model'):
+        state_dict = {
+            k[len('text_model.'):] if k.startswith('text_model.') else k: v
+            for k, v in state_dict.items()
+        }
+        position_ids = 'embeddings.position_ids'
+        if position_ids in state_dict and \
+                position_ids not in text_model.state_dict():
+            del state_dict[position_ids]
+    text_model.load_state_dict(state_dict)
+
+
 def convert_ldm_clip_checkpoint(checkpoint):
     text_model = CLIPTextModel.from_pretrained('openai/clip-vit-large-patch14')
     keys = list(checkpoint.keys())
@@ -834,7 +853,7 @@ def convert_ldm_clip_checkpoint(checkpoint):
             position_id_key not in text_model.state_dict():
         del text_model_dict[position_id_key]
 
-    text_model.load_state_dict(text_model_dict)
+    _load_text_model_state_dict(text_model, text_model_dict)
 
     return text_model
 
@@ -952,7 +971,8 @@ def convert_open_clip_checkpoint(checkpoint):
 
     text_model_dict[
         'text_model.embeddings.position_ids'] = \
-        text_model.text_model.embeddings.get_buffer('position_ids')
+        getattr(text_model, 'text_model',
+                text_model).embeddings.get_buffer('position_ids')
 
     for key in keys:
         # Diffusers drops the final layer and
@@ -991,7 +1011,7 @@ def convert_open_clip_checkpoint(checkpoint):
 
                 text_model_dict[new_key] = checkpoint[key]
 
-    text_model.load_state_dict(text_model_dict)
+    _load_text_model_state_dict(text_model, text_model_dict)
 
     return text_model
 

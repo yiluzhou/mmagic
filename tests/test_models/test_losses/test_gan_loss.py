@@ -25,7 +25,9 @@ def test_gan_losses():
     loss = gan_loss(input_1, True, is_disc=False)
     npt.assert_almost_equal(loss.item(), 0.6265233)
     loss = gan_loss(input_1, False, is_disc=False)
-    npt.assert_almost_equal(loss.item(), 2.6265232)
+    # 2 * log(1 + e) = 2.62652338: float32 gives 2.6265232 on PyTorch 2.0,
+    # 2.6265235 on 2.15
+    npt.assert_almost_equal(loss.item(), 2.6265232, decimal=6)
     loss = gan_loss(input_1, True, is_disc=True)
     npt.assert_almost_equal(loss.item(), 0.3132616)
     loss = gan_loss(input_1, False, is_disc=True)

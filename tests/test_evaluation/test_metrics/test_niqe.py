@@ -71,7 +71,10 @@ def test_calculate_niqe():
     np.testing.assert_almost_equal(result, 5.73154, decimal=5)
 
     result = niqe(img[:, :, 0], crop_border=6, input_order='HW')
-    np.testing.assert_almost_equal(result, 5.82981, decimal=5)
+    # NumPy 2 computes float32 means in a different order: one block's
+    # generalized Gaussian shape lands on the neighbouring grid value
+    # (5.82986 instead of 5.82981)
+    np.testing.assert_almost_equal(result, 5.82981, decimal=4)
     result = niqe(img, crop_border=6, input_order='HWC', convert_to='y')
     np.testing.assert_almost_equal(result, 6.10074, decimal=5)
     result = niqe(

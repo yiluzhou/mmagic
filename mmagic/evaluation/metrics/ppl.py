@@ -159,8 +159,8 @@ class PerceptualPathLength(GenerativeMetric):
             dict | list: Summarized results.
         """
         distances = torch.cat(self.fake_results, dim=0).numpy()
-        lo = np.percentile(distances, 1, interpolation='lower')
-        hi = np.percentile(distances, 99, interpolation='higher')
+        lo = np.percentile(distances, 1, method='lower')
+        hi = np.percentile(distances, 99, method='higher')
         filtered_dist = np.extract(
             np.logical_and(lo <= distances, distances <= hi), distances)
         ppl_score = float(filtered_dist.mean())

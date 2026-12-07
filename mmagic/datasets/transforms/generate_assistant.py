@@ -162,8 +162,12 @@ class GenerateFacialHeatmap(BaseTransform):
 
         assert has_face_alignment, 'please import face-alignment.'
         device = 'cpu'
+        # face-alignment 1.4 renamed LandmarksType._2D to TWO_D
+        landmarks_type = getattr(face_alignment.LandmarksType, 'TWO_D', None)
+        if landmarks_type is None:
+            landmarks_type = face_alignment.LandmarksType._2D
         self.face_alignment_model = face_alignment.FaceAlignment(
-            face_alignment.LandmarksType._2D, device=device, flip_input=False)
+            landmarks_type, device=device, flip_input=False)
 
     def transform(self, results):
         """transform function.

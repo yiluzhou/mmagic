@@ -11,7 +11,6 @@ from mmagic.utils import (adjust_gamma, bbox2mask, brush_stroke_mask,
 
 dtype_range = {
     np.bool_: (False, True),
-    np.bool8: (False, True),
     np.float16: (-1, 1),
     np.float32: (-1, 1),
     np.float64: (-1, 1)

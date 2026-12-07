@@ -8,7 +8,7 @@ controlnet_aux
 # pytest
 # pytest-runner
 # yapf
-coverage < 7.0.0
+coverage
 imageio-ffmpeg==0.4.4
 interrogate
 mmdet >= 3.0.0

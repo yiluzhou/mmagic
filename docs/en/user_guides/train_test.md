@@ -173,6 +173,82 @@ You can check [slurm_train.sh](https://github.com/open-mmlab/mmagic/blob/master/
 
 - `--amp`: This argument is used for fixed-precision training.
 - `--resume`: This argument is used for auto resume if the training is aborted.
+  See [Resume training](#resume-training).
+
+### Resume training
+
+If training stops before the end (Ctrl+C, a crash, a reboot, a full disk),
+resume it from the last checkpoint instead of starting again. Resuming
+restores what the checkpoint holds: the weights, the state of every
+optimizer (GAN models such as ESRGAN have one for the generator and one for
+the discriminator), the learning-rate schedules, the iteration and the
+random seed. MMagic's configs train for a number of iterations
+(`IterBasedTrainLoop`) and save a checkpoint every few thousand iterations
+(`iter_<N>.pth`, by default in `work_dirs/`), so training continues with
+the iteration after the last checkpoint; the iterations since then are
+trained again.
+
+**Automatically resume** by running the same command again with `--resume`
+added:
+
+```shell
+python tools/train.py configs/edsr/edsr_x4c64b16_1xb16-300k_div2k.py --resume
+```
+
+MMagic looks in the work directory for the file `last_checkpoint`, which
+names the newest checkpoint, and resumes from it; without a checkpoint,
+training starts from the beginning. Pass the same `--work-dir` as before, or
+run the command from the same folder, because the default
+`work_dirs/<config name>` is relative to the current folder.
+
+**Resume from a specific checkpoint** with `--resume` and `load_from`:
+
+```shell
+python tools/train.py configs/edsr/edsr_x4c64b16_1xb16-300k_div2k.py \
+    --resume --cfg-options load_from=work_dirs/edsr_x4c64b16_1xb16-300k_div2k/iter_100000.pth
+```
+
+Without `--resume`, `load_from` only loads the weights and training starts
+at iteration 0 (fine-tuning). Checkpoints saved without the optimizer
+state (`save_optimizer=False`) can be used for testing or fine-tuning, not
+for resuming.
+
+**What resuming costs.** To continue with the data the interrupted run would
+have seen next, the iteration-based loop reads and discards the batches of
+the iterations already trained before it trains again. The data loader
+workers do this at their normal speed: with 8 workers reading whole DIV2K
+images, about 130 images per second, so resuming EDSR at iteration 100,000
+(batch 16) takes about 3.5 hours before training continues. Datasets of
+smaller sub-images (the configs' `DIV2K_train_HR_sub`) load faster.
+
+**Save checkpoints often enough, and not too many.** To save every 2,000
+iterations and keep only the newest three:
+
+```shell
+python tools/train.py ${CONFIG_FILE} \
+    --cfg-options default_hooks.checkpoint.interval=2000 default_hooks.checkpoint.max_keep_ckpts=3
+```
+
+Use the same `--cfg-options` when you resume. Checkpoints are written to a
+temporary file first and renamed when complete, so an interruption while
+saving does not damage the previous checkpoints: training resumes from the
+one before.
+
+**What to keep the same.** Resume with the same config, the same number of
+GPUs and batch size, and the same `--cfg-options` as the interrupted
+training.
+
+**Is the result the same as without the interruption?** The data, the data
+augmentation, the optimizers and the learning-rate schedules continue
+exactly where they stopped. With a fixed seed and deterministic algorithms,
+resuming gives exactly the same weights as the uninterrupted training
+(checked for EDSR, also after Ctrl+C during a checkpoint save, and for
+ESRGAN with its two optimizers):
+
+```shell
+python tools/train.py ${CONFIG_FILE} --resume --cfg-options \
+    randomness.seed=0 randomness.deterministic=True train_dataloader.persistent_workers=False
+```
 
 ## Train with specific evaluation metrics
 

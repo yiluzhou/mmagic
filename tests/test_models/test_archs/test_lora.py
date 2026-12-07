@@ -122,10 +122,12 @@ def test_set_lora():
     # test enable and disable
     set_lora_disable(model)
     out_lora_disable = model(img, context)
-    assert (out_lora_disable == out_wo_lora).all()
+    # not bit-exact: on the CPU, PyTorch 2.15 computes linear layers of
+    # frozen weights (set_only_lora_trainable) with other kernels
+    assert torch.allclose(out_lora_disable, out_wo_lora, rtol=0, atol=1e-6)
     set_lora_enable(model)
     out_lora_enable = model(img, context)
-    assert (out_lora_enable == out_w_lora).all()
+    assert torch.allclose(out_lora_enable, out_w_lora, rtol=0, atol=1e-6)
 
 
 def teardown_module():

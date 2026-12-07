@@ -2,6 +2,7 @@
 import argparse
 import os
 import os.path as osp
+import sys
 
 import mmengine
 from mmengine.config import Config, DictAction
@@ -9,6 +10,20 @@ from mmengine.hooks import Hook
 from mmengine.runner import Runner
 
 from mmagic.utils import print_colored_log
+
+
+def use_expandable_segments():
+    """Let PyTorch's CUDA allocator grow and shrink its memory segments (less
+    reserved memory for test images of different sizes).
+
+    Values in ``PYTORCH_CUDA_ALLOC_CONF`` or ``PYTORCH_ALLOC_CONF`` take
+    precedence; Linux only. See ``tools/train.py``.
+    """
+    names = ('PYTORCH_CUDA_ALLOC_CONF', 'PYTORCH_ALLOC_CONF',
+             'PYTORCH_HIP_ALLOC_CONF')
+    if sys.platform.startswith('linux') and not any(n in os.environ
+                                                    for n in names):
+        os.environ['PYTORCH_CUDA_ALLOC_CONF'] = 'expandable_segments:True'
 
 
 # TODO: support fuse_conv_bn, visualization, and format_only
@@ -46,6 +61,7 @@ def parse_args():
 
 
 def main():
+    use_expandable_segments()
     args = parse_args()
 
     # load config

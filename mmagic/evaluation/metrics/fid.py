@@ -195,7 +195,9 @@ class FrechetInceptionDistance(GenerativeMetric):
 
         https://github.com/rosinality/stylegan2-pytorch/blob/master/fid.py#L34
         """
-        cov_sqrt, _ = linalg.sqrtm(sample_cov @ real_cov, disp=False)
+        # SciPy 1.18 removed `disp` (with disp=False, sqrtm returned the
+        # error estimate too)
+        cov_sqrt = linalg.sqrtm(sample_cov @ real_cov)
 
         if not np.isfinite(cov_sqrt).all():
             print('product of cov matrices is singular')

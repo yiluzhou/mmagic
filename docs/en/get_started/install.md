@@ -201,6 +201,8 @@ python demo/mmagic_inference_demo.py --model-name esrgan \
 writes `result.png`, the 125 x 120 test image upscaled four times to
 500 x 480 with ESRGAN (the checkpoint is downloaded on first use). Then
 train or test a model as described in [Train and test](../user_guides/train_test.md).
+To run super-resolution models with ONNX Runtime or TensorRT, see
+[Deploy models with MMDeploy](../user_guides/deploy.md).
 
 ### Edit MMagic and train from your own folder
 

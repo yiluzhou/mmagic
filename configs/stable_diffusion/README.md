@@ -49,13 +49,13 @@ Stable Diffusion is a latent diffusion model conditioned on the text embeddings 
 
 We use stable diffusion v1.5 weights. This model has several weights including vae, unet and clip.
 
-You may download the weights from [stable-diffusion-1.5](https://huggingface.co/runwayml/stable-diffusion-v1-5) and change the 'from_pretrained' in config to the weights dir.
+You may download the weights from [stable-diffusion-1.5](https://huggingface.co/stable-diffusion-v1-5/stable-diffusion-v1-5) and change the 'from_pretrained' in config to the weights dir.
 
 Download with git:
 
 ```shell
 git lfs install
-git clone https://huggingface.co/runwayml/stable-diffusion-v1-5
+git clone https://huggingface.co/stable-diffusion-v1-5/stable-diffusion-v1-5
 ```
 
 ## Quick Start
@@ -237,7 +237,7 @@ Here are some inference performance comparisons running on **single RTX 3090** w
 
 ## Comments
 
-Our codebase for the stable diffusion models builds heavily on [diffusers codebase](https://github.com/huggingface/diffusers) and the model weights are from [stable-diffusion-1.5](https://huggingface.co/runwayml/stable-diffusion-v1-5).
+Our codebase for the stable diffusion models builds heavily on [diffusers codebase](https://github.com/huggingface/diffusers) and the model weights are from [stable-diffusion-1.5](https://huggingface.co/stable-diffusion-v1-5/stable-diffusion-v1-5).
 
 Thanks for the efforts of the community!
 

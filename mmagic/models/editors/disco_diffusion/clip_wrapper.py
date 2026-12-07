@@ -65,7 +65,7 @@ class ClipWrapper(nn.Module):
     >>> config = dict(
     >>>     type='ClipWrapper',
     >>>     clip_type='huggingface',
-    >>>     pretrained_model_name_or_path='runwayml/stable-diffusion-v1-5',
+    >>>     pretrained_model_name_or_path='stable-diffusion-v1-5/stable-diffusion-v1-5',
     >>>     subfolder='text_encoder')
 
     Args:

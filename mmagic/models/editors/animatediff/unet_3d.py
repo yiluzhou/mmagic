@@ -280,7 +280,7 @@ class UNet3DConditionMotionModel(ModelMixin, ConfigMixin):
             model_file = os.path.join(from_pretrained, subfolder, WEIGHTS_NAME)
             if not os.path.isfile(model_file):
                 cache_file = snapshot_download(
-                    'runwayml/stable-diffusion-v1-5',
+                    'stable-diffusion-v1-5/stable-diffusion-v1-5',
                     allow_patterns=['*.json', '*unet*safetensors'],
                     ignore_patterns=[
                         '*.fp16.safetensors', '*v1-5*', '*ema.safetensors'

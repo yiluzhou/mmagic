@@ -1,7 +1,7 @@
 _base_ = '../_base_/gen_default_runtime.py'
 
 # config for model
-stable_diffusion_v15_url = 'runwayml/stable-diffusion-v1-5'
+stable_diffusion_v15_url = 'stable-diffusion-v1-5/stable-diffusion-v1-5'
 
 val_prompts = [
     'a sks dog in basket', 'a sks dog on the mountain',

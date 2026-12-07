@@ -65,7 +65,9 @@ class AnimateController:
         self.lora_model_state_dict = {}
 
     def refresh_stable_diffusion(self):
-        self.stable_diffusion_list = ['runwayml/stable-diffusion-v1-5']
+        self.stable_diffusion_list = [
+            'stable-diffusion-v1-5/stable-diffusion-v1-5'
+        ]
 
     def refresh_motion_module(self):
         motion_module_list = glob(

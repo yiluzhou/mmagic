@@ -108,8 +108,8 @@ class ControlStableDiffusion(StableDiffusion):
         >>> init_cfg = dict(type='init_from_unet')
 
         >>> 2. switch controlnet weight from unet
-        >>> # base model is not defined, use `runwayml/stable-diffusion-v1-5`
-        >>> # as default
+        >>> # base model is not defined, use
+        >>> # `stable-diffusion-v1-5/stable-diffusion-v1-5` as default
         >>> init_cfg = dict(type='convert_from_unet')
         >>> # base model is defined
         >>> init_cfg = dict(
@@ -172,7 +172,7 @@ class ControlStableDiffusion(StableDiffusion):
             # use sd-v15 as base model by default
             base_model_default_cfg = dict(
                 type='UNet2DConditionModel',
-                from_pretrained='runwayml/stable-diffusion-v1-5',
+                from_pretrained='stable-diffusion-v1-5/stable-diffusion-v1-5',
                 subfolder='unet')
             base_model_cfg = self.init_cfg.get('base_model',
                                                base_model_default_cfg)

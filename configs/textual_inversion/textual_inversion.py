@@ -2,7 +2,7 @@ _base_ = '../_base_/gen_default_runtime.py'
 
 # config for model
 dtype = 'fp16'
-stable_diffusion_v15_url = 'runwayml/stable-diffusion-v1-5'
+stable_diffusion_v15_url = 'stable-diffusion-v1-5/stable-diffusion-v1-5'
 
 placeholder_token = '<cat-toy>'
 initialize_token = 'toy'

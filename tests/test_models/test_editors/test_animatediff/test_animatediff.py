@@ -15,7 +15,7 @@ from mmagic.utils import register_all_modules
 
 register_all_modules()
 
-stable_diffusion_v15_url = 'runwayml/stable-diffusion-v1-5'
+stable_diffusion_v15_url = 'stable-diffusion-v1-5/stable-diffusion-v1-5'
 
 diffusion_scheduler = dict(
     type='DDIMScheduler',

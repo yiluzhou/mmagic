@@ -20,9 +20,10 @@ torch.set_grad_enabled(False)
 weight_dtype = torch.float16
 global pipe
 pipe = Pipeline.from_pretrained(
-    'runwayml/stable-diffusion-inpainting', torch_dtype=weight_dtype)
+    'stable-diffusion-v1-5/stable-diffusion-inpainting',
+    torch_dtype=weight_dtype)
 pipe.tokenizer = TokenizerWrapper(
-    from_pretrained='runwayml/stable-diffusion-v1-5',
+    from_pretrained='stable-diffusion-v1-5/stable-diffusion-v1-5',
     subfolder='tokenizer',
     revision=None)
 

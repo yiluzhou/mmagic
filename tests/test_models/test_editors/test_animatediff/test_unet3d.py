@@ -9,7 +9,7 @@ from mmengine.utils.dl_utils import TORCH_VERSION
 from mmagic.models.utils import build_module
 from mmagic.registry import MODELS
 
-stable_diffusion_v15_url = 'runwayml/stable-diffusion-v1-5'
+stable_diffusion_v15_url = 'stable-diffusion-v1-5/stable-diffusion-v1-5'
 unet_cfg = dict(
     type='UNet3DConditionMotionModel',
     unet_use_cross_frame_attention=False,

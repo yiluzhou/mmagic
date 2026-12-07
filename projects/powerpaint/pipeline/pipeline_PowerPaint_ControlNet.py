@@ -84,7 +84,8 @@ EXAMPLE_DOC_STRING = """
         ...     torch_dtype=torch.float16
         ... )
         >>> pipe = StableDiffusionControlNetInpaintPipeline.from_pretrained(
-        ...     "runwayml/stable-diffusion-v1-5", controlnet=controlnet,
+        ...     "stable-diffusion-v1-5/stable-diffusion-v1-5",
+        ...     controlnet=controlnet,
         ...     torch_dtype=torch.float16
         ... )
 
@@ -272,11 +273,11 @@ class StableDiffusionControlNetInpaintPipeline(DiffusionPipeline,
 
     This pipeline can be used both with checkpoints that
     have been specifically fine-tuned for inpainting, such as
-    [runwayml/stable-diffusion-inpainting]
-    (https://huggingface.co/runwayml/stable-diffusion-inpainting)
+    [stable-diffusion-v1-5/stable-diffusion-inpainting]
+    (https://huggingface.co/stable-diffusion-v1-5/stable-diffusion-inpainting)
      as well as default text-to-image stable diffusion checkpoints, such as
-     [runwayml/stable-diffusion-v1-5]
-     (https://huggingface.co/runwayml/stable-diffusion-v1-5).
+     [stable-diffusion-v1-5/stable-diffusion-v1-5]
+     (https://huggingface.co/stable-diffusion-v1-5/stable-diffusion-v1-5).
     Default text-to-image stable diffusion checkpoints might be preferable for
       controlnets that have been fine-tuned on
     those, such as [lllyasviel/control_v11p_sd15_inpaint]
@@ -314,7 +315,7 @@ class StableDiffusionControlNetInpaintPipeline(DiffusionPipeline,
             Classification module that estimates whether generated images
             could be considered offensive or harmful.
             Please, refer to the [model card](https://huggingface.co/
-            runwayml/stable-diffusion-v1-5) for details.
+            stable-diffusion-v1-5/stable-diffusion-v1-5) for details.
         feature_extractor ([`CLIPImageProcessor`]):
             Model that extracts features from generated images to be used as
             inputs for the `safety_checker`.
@@ -1317,7 +1318,7 @@ class StableDiffusionControlNetInpaintPipeline(DiffusionPipeline,
         >>> mask_image = download_image(mask_url).resize((512, 512))
 
         >>> pipe = StableDiffusionInpaintPipeline.from_pretrained(
-        ...     "runwayml/stable-diffusion-inpainting",
+        ...     "stable-diffusion-v1-5/stable-diffusion-inpainting",
                 torch_dtype=torch.float16
         ... )
         >>> pipe = pipe.to("cuda")
@@ -1459,7 +1460,8 @@ class StableDiffusionControlNetInpaintPipeline(DiffusionPipeline,
 
         # 8. Check that sizes of mask, masked image and latents match
         if num_channels_unet == 9:
-            # default case for runwayml/stable-diffusion-inpainting
+            # default case for
+            # stable-diffusion-v1-5/stable-diffusion-inpainting
             num_channels_mask = mask.shape[1]
             num_channels_masked_image = masked_image_latents.shape[1]
             if (num_channels_latents + num_channels_mask +

@@ -59,10 +59,12 @@ class TestClipWrapper(TestCase):
 
         model = ClipWrapper(
             'huggingface',
-            pretrained_model_name_or_path='runwayml/stable-diffusion-v1-5',
+            pretrained_model_name_or_path=
+            'stable-diffusion-v1-5/stable-diffusion-v1-5',
             subfolder='text_encoder')
         mock_from_pretrained.assert_called_once_with(
-            pretrained_model_name_or_path='runwayml/stable-diffusion-v1-5',
+            pretrained_model_name_or_path=
+            'stable-diffusion-v1-5/stable-diffusion-v1-5',
             subfolder='text_encoder')
         self.assertEqual(model.model, mock_model)
         self.assertEqual(model.model.config, mock_model.config)

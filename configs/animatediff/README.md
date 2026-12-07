@@ -20,7 +20,7 @@ With the advance of text-to-image models (e.g., Stable Diffusion) and correspond
 
 We use Stable Diffusion's weights provided by HuggingFace Diffusers. You do not have to download the weights manually. If you use Diffusers wrapper, the weights will be downloaded automatically.
 
-This model has several weights including vae, unet and clip. You should download the weights from [stable-diffusion-1.5](https://huggingface.co/runwayml/stable-diffusion-v1-5) and change the 'pretrained_model_path' in config to the weights dir.
+This model has several weights including vae, unet and clip. You should download the weights from [stable-diffusion-1.5](https://huggingface.co/stable-diffusion-v1-5/stable-diffusion-v1-5) and change the 'pretrained_model_path' in config to the weights dir.
 
 |                             Model                              | Dataset |                                                      Download                                                       |
 | :------------------------------------------------------------: | :-----: | :-----------------------------------------------------------------------------------------------------------------: |

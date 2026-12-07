@@ -1,5 +1,5 @@
 # Use DiffuserWrapper!
-stable_diffusion_v15_url = 'runwayml/stable-diffusion-inpainting'
+stable_diffusion_v15_url = 'stable-diffusion-v1-5/stable-diffusion-inpainting'
 unet = dict(
     type='UNet2DConditionModel',
     subfolder='unet',

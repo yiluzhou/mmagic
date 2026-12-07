@@ -21,7 +21,7 @@ class TestArcFace:
     @pytest.mark.skipif(
         'win' in platform.system().lower() and 'cu' in torch.__version__,
         reason='skip on windows-cuda due to limited RAM.')
-    def test_arcface_cpu(self):
+    def test_arcface_cpu(self, arcface_random_weights):
         # test loss model
         id_loss_model = IDLossModel()
         x1 = torch.randn((2, 3, 224, 224))
@@ -30,7 +30,7 @@ class TestArcFace:
         assert y >= 0
 
     @pytest.mark.skipif(not torch.cuda.is_available(), reason='requires cuda')
-    def test_arcface_cuda(self):
+    def test_arcface_cuda(self, arcface_random_weights):
         # test loss model
         id_loss_model = IDLossModel().cuda()
         x1 = torch.randn((2, 3, 224, 224)).cuda()

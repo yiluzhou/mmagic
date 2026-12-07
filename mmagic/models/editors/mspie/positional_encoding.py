@@ -217,7 +217,8 @@ class CatersianGrid(BaseModule):
 
     def make_grid2d(self, height, width, num_batches=1, requires_grad=False):
         h, w = height, width
-        grid_y, grid_x = torch.meshgrid(torch.arange(0, h), torch.arange(0, w))
+        grid_y, grid_x = torch.meshgrid(
+            torch.arange(0, h), torch.arange(0, w), indexing='ij')
         grid_x = 2 * grid_x / max(float(w) - 1., 1.) - 1.
         grid_y = 2 * grid_y / max(float(h) - 1., 1.) - 1.
         grid = torch.stack((grid_x, grid_y), 0)

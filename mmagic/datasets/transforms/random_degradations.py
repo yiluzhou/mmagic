@@ -270,7 +270,9 @@ class RandomNoise:
 
             # update noise level
             sigma += np.random.uniform(-sigma_step, sigma_step)
-            sigma = np.clip(sigma, sigma_range[0], sigma_range[1])
+            # a Python float: NumPy 2 would compute in float64 with a
+            # NumPy float64 scalar (NEP 50), NumPy 1 kept float32
+            sigma = float(np.clip(sigma, sigma_range[0], sigma_range[1]))
 
         return outputs
 
@@ -290,7 +292,7 @@ class RandomNoise:
                 noise = cv2.cvtColor(noise[..., [2, 1, 0]], cv2.COLOR_BGR2GRAY)
                 noise = noise[..., np.newaxis]
             noise = np.clip((noise).round(), 0, 255)
-            unique_val = 2**np.ceil(np.log2(len(np.unique(noise))))
+            unique_val = float(2**np.ceil(np.log2(len(np.unique(noise)))))
             noise = np.random.poisson(noise * unique_val).astype(np.float32) \
                 / unique_val - noise
 
@@ -298,7 +300,7 @@ class RandomNoise:
 
             # update noise level
             scale += np.random.uniform(-scale_step, scale_step)
-            scale = np.clip(scale, scale_range[0], scale_range[1])
+            scale = float(np.clip(scale, scale_range[0], scale_range[1]))
 
         return outputs
 

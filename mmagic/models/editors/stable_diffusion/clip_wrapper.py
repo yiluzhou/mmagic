@@ -11,8 +11,7 @@ transformers = try_import('transformers')
 
 if transformers is not None:
     from transformers import CLIPConfig, CLIPVisionModel, PreTrainedModel
-    from transformers.models.clip.feature_extraction_clip import \
-        CLIPFeatureExtractor  # noqa
+    from transformers import CLIPImageProcessor
     from transformers.models.clip.modeling_clip import CLIPTextModel
     from transformers.models.clip.tokenization_clip import CLIPTokenizer
 
@@ -151,7 +150,7 @@ if transformers is not None:
         Returns:
             tokenizer(CLIPTokenizer):
                 tokenizer with ckpt loaded.
-            feature_extractor(CLIPFeatureExtractor):
+            feature_extractor(CLIPImageProcessor):
                 feature_extractor with ckpt loaded.
             text_encoder(CLIPTextModel):
                 text_encoder with ckpt loaded.
@@ -167,7 +166,7 @@ if transformers is not None:
             tokenizer = CLIPTokenizer.from_pretrained(
                 os.path.join(pretrained_model_path, 'tokenizer'))
 
-            feature_extractor = CLIPFeatureExtractor.from_pretrained(
+            feature_extractor = CLIPImageProcessor.from_pretrained(
                 os.path.join(pretrained_model_path, 'feature_extractor'))
 
             text_encoder = CLIPTextModel.from_pretrained(

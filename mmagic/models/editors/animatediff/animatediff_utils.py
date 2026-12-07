@@ -7,7 +7,12 @@ import imageio
 import numpy as np
 import torch
 import torchvision
-from diffusers.pipelines.paint_by_example import PaintByExampleImageEncoder
+try:
+    from diffusers.pipelines.paint_by_example import \
+        PaintByExampleImageEncoder
+except ImportError:  # diffusers >= 0.32 moved it to the deprecated pipelines
+    from diffusers.pipelines.deprecated.paint_by_example import \
+        PaintByExampleImageEncoder
 from diffusers.pipelines.stable_diffusion import StableUnCLIPImageNormalizer
 from diffusers.schedulers import DDPMScheduler
 from einops import rearrange

@@ -1,28 +1,36 @@
-ARG PYTORCH="1.6.0"
-ARG CUDA="10.1"
-ARG CUDA_ALIAS="101"
-ARG CUDNN="7"
-ARG MMCV="2.0.0rc1"
-ARG Usrname="xxx"
-ARG token="xxx"
+ARG PYTORCH="2.15.0"
+ARG CUDA="13.4"
+ARG CUDNN="9"
 
 FROM pytorch/pytorch:${PYTORCH}-cuda${CUDA}-cudnn${CUDNN}-devel
 
-ENV TORCH_CUDA_ARCH_LIST="6.0 6.1 7.0+PTX"
-ENV TORCH_NVCC_FLAGS="-Xfatbin -compress-all"
-ENV CMAKE_PREFIX_PATH="$(dirname $(which conda))/../"
+# GitHub account and branches that hold the modernized OpenMMLab repositories:
+# MMAGIC_BRANCH for MMagic, BRANCH for MMEngine, MMCV and MMDetection
+ARG FORK="https://github.com/yiluzhou"
+ARG BRANCH="modernize-2026"
+ARG MMAGIC_BRANCH="modernize-2026"
 
-RUN apt-key adv --keyserver keyserver.ubuntu.com --recv-keys A4B469963BF863CC
-RUN apt-get update && apt-get install -y git ninja-build libglib2.0-0 libsm6 libxrender-dev libxext6 libgl1-mesa-glx \
+# GPUs to compile the mmcv operators for; CUDA 13 supports compute
+# capability 7.5 (Turing) and newer. Pass one value, e.g.
+# --build-arg TORCH_CUDA_ARCH_LIST=8.6, for a faster build.
+ARG TORCH_CUDA_ARCH_LIST="7.5 8.0 8.6 8.9 9.0 10.0 12.0+PTX"
+ENV TORCH_CUDA_ARCH_LIST="${TORCH_CUDA_ARCH_LIST}"
+ENV TORCH_NVCC_FLAGS="-Xfatbin -compress-all"
+ENV FORCE_CUDA="1"
+ENV MAX_JOBS="8"
+# PyTorch 2.12+ images install PyTorch into the system Python 3.12, which is
+# marked externally managed; installing next to it is intended in this image
+ENV PIP_BREAK_SYSTEM_PACKAGES="1"
+
+# libgl1: opencv-python (a dependency of MMagic) needs it
+RUN apt-get update && apt-get install -y --no-install-recommends git libglib2.0-0 libgl1 \
     && apt-get clean \
     && rm -rf /var/lib/apt/lists/*
 
-# Install mmagic
-RUN conda clean --all
-RUN git clone https://${Usrname}:${token}@github.com/open-mmlab/mmagic.git /mmagic
+# Install MMagic and its OpenMMLab dependencies from source
+RUN git clone -b ${MMAGIC_BRANCH} ${FORK}/mmagic.git /mmagic
 WORKDIR /mmagic
-ENV FORCE_CUDA="1"
-RUN pip install openmim
-RUN mim install mmcv==${MMCV}
-RUN pip install -r requirements.txt
-RUN pip install --no-cache-dir -e .
+RUN FORK=${FORK} BRANCH=${BRANCH} bash .github/workflows/scripts/install_deps.sh \
+    && pip install --no-cache-dir -r requirements/runtime.txt \
+    && pip install --no-cache-dir --no-build-isolation -e . \
+    && pip cache purge

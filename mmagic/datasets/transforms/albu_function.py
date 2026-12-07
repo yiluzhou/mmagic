@@ -1,10 +1,21 @@
 # Copyright (c) OpenMMLab. All rights reserved.
 from typing import List
 
-import albumentations as albu
 from mmcv.transforms import BaseTransform
 
 from mmagic.registry import TRANSFORMS
+
+try:
+    import albumentations as albu
+except ImportError:
+    # optional: albumentations is not a runtime requirement of MMagic
+    albu = None
+
+
+def _check_albumentations():
+    if albu is None:
+        raise ImportError('albumentations is not installed: '
+                          '`pip install albumentations`')
 
 
 @TRANSFORMS.register_module()
@@ -21,6 +32,7 @@ class PairedAlbuTransForms(BaseTransform):
                  scope: str = 'geometric',
                  crop: str = 'random',
                  p: float = 0.5):
+        _check_albumentations()
         self.size = size
         self.lq_key = lq_key
         self.gt_key = gt_key
@@ -93,6 +105,7 @@ class AlbuTransForms(BaseTransform):
                  scope: str = 'geometric',
                  crop: str = 'random',
                  p: float = 0.5):
+        _check_albumentations()
         self.size = size
         self.keys = keys
         self.scope = scope
@@ -165,6 +178,7 @@ class PairedAlbuNormalize(BaseTransform):
                  p: float = 1.0):
         self.lq_key = lq_key
         self.gt_key = gt_key
+        _check_albumentations()
         self.mean = mean
         self.std = std
         self.max_pixel_value = max_pixel_value
@@ -227,6 +241,7 @@ class AlbuNormalize(BaseTransform):
                  always_apply: bool = False,
                  p: float = 1.0):
         self.keys = keys
+        _check_albumentations()
         self.mean = mean
         self.std = std
         self.max_pixel_value = max_pixel_value
@@ -297,6 +312,7 @@ class AlbuCorruptFunction(BaseTransform):
     """
 
     def __init__(self, keys: List[str], config: List[dict], p: float = 1.0):
+        _check_albumentations()
         self.keys = keys
         self.config = config
         self.p = p

@@ -174,6 +174,14 @@ We appreciate all contributions to improve MMagic. Please refer to [CONTRIBUTING
 
 ## 🛠️ Installation
 
+**Python 3.13+, PyTorch 2.10+ and CUDA 13:** use the `modernize-2026` branch
+of this fork, with MMEngine, MMCV and MMDetection built from their
+`modernize-2026` branches and current diffusers and transformers releases.
+See
+[Python 3.13+ and PyTorch 2.10+](docs/en/get_started/install.md#python-313-and-pytorch-210-modernize-2026-branch)
+for Conda, uv and Docker instructions. The rest of this section is for the
+original stack.
+
 MMagic depends on [PyTorch](https://pytorch.org/), [MMEngine](https://github.com/open-mmlab/mmengine) and [MMCV](https://github.com/open-mmlab/mmcv).
 Below are quick steps for installation.
 

@@ -1,13 +1,15 @@
-# Deploy models with MMDeploy (modernize-2026 branch)
+# Deploy models with MMDeploy (optimize-2026 branch)
 
 This page shows how to convert MMagic super-resolution models to ONNX
 Runtime and TensorRT with
-[MMDeploy](https://github.com/yiluzhou/mmdeploy/tree/modernize-2026), run
+[MMDeploy](https://github.com/yiluzhou/mmdeploy/tree/optimize-2026), run
 them, and compare their speed and outputs with the PyTorch model. On this
-branch use the `modernize-2026` branch of MMDeploy, which runs on the same
+branch use the `optimize-2026` branch of MMDeploy, which runs on the same
 stack (Python 3.13+, PyTorch 2.10+, CUDA 13) with ONNX Runtime 1.32 (on the
 CPU and with the CUDA execution provider) and TensorRT 11.5, in FP32, FP16
-and INT8. The released MMDeploy 1.3.1 does not run on this stack.
+and INT8, and adds opt-in CUDA graphs (see
+[CUDA graphs](#cuda-graphs)). The released MMDeploy 1.3.1 does not run on
+this stack.
 
 MMagic has two scripts for it in `tools/deployment/`:
 
@@ -19,7 +21,7 @@ MMagic has two scripts for it in `tools/deployment/`:
 
 MMDeploy supports MMagic's **image super-resolution** models: one
 low-resolution image in, one upscaled image out (MMDeploy's
-[list](https://github.com/yiluzhou/mmdeploy/blob/modernize-2026/docs/en/04-supported-codebases/mmagic.md)).
+[list](https://github.com/yiluzhou/mmdeploy/blob/optimize-2026/docs/en/04-supported-codebases/mmagic.md)).
 It does not support MMagic's other tasks: inpainting, matting, video
 super-resolution and interpolation, image generation (GANs) and diffusion
 models. The models checked on this branch are in
@@ -47,15 +49,15 @@ pip install onnx==1.23.2 onnxruntime-gpu==1.32.0 onnxconverter-common==1.16.0 \
     tensorrt-cu13==11.5.0.63 h5py
 # CPU only, instead: pip install onnx==1.23.2 onnxruntime==1.32.0 onnxconverter-common==1.16.0 h5py
 
-git clone -b modernize-2026 --recursive https://github.com/yiluzhou/mmdeploy.git
+git clone -b optimize-2026 --recursive https://github.com/yiluzhou/mmdeploy.git
 cd mmdeploy
 ```
 
 Then build MMDeploy's custom operators and the SDK, and install the Python
 package, as described in MMDeploy's
-[Build the custom operators and the SDK](https://github.com/yiluzhou/mmdeploy/blob/modernize-2026/docs/en/get_started.md#build-the-custom-operators-and-the-sdk)
+[Build the custom operators and the SDK](https://github.com/yiluzhou/mmdeploy/blob/optimize-2026/docs/en/get_started.md#build-the-custom-operators-and-the-sdk)
 (on a CPU-only machine:
-[CPU only](https://github.com/yiluzhou/mmdeploy/blob/modernize-2026/docs/en/get_started.md#cpu-only)).
+[CPU only](https://github.com/yiluzhou/mmdeploy/blob/optimize-2026/docs/en/get_started.md#cpu-only)).
 The SDK must be built with MMagic's code base, which the SDK still calls
 `mmedit` (or `all`):
 
@@ -291,6 +293,30 @@ their default threads), 10 of the same crops, network ms:
 | RDN         | 1776         | 1416     | fails    | 1377     |
 | ESRGAN      | 1615         | 1397     | fails    | 1154     |
 | Real-ESRNet | 1732         | 1404     | fails    | 1155     |
+
+## CUDA graphs
+
+MMDeploy `optimize-2026` can run ONNX Runtime (CUDA) and TensorRT models
+with CUDA graphs, which launch the whole network at once instead of kernel
+by kernel. Add `backend_config = dict(cuda_graph=True)` to the deploy
+config (in `deploy_cfg.py`, or a config that has it as `_base_`); they
+apply to the Python API (`tools/test.py`, `inference_model`), not to the
+SDK, and to inputs of one size at a time (a new size records a new graph).
+`benchmark.py --cuda-graph` times each GPU model both ways. Network ms per
+128 x 128 image at batch 1, same run:
+
+| Model  | TensorRT FP16 | + CUDA graph | TensorRT FP32 | + CUDA graph | ORT CUDA FP32 | + CUDA graph |
+| ------ | ------------- | ------------ | ------------- | ------------ | ------------- | ------------ |
+| SRCNN  | 0.53          | 0.45         | 0.97          | 0.90         | 2.71          | 2.86         |
+| EDSR   | 1.92          | 1.56         | 3.30          | 3.23         | 5.14          | 5.10         |
+| RDN    | 13.10         | 12.33        | 35.38         | 34.93        | 41.03         | 41.18        |
+| ESRGAN | 23.51 \*      | 15.42        | 33.85         | 32.18        | 40.42         | 40.52        |
+
+\* 17.3 ms in the run of the table above; the GPU clock varied.
+
+The outputs are the same with and without graphs. These networks spend
+their time in large convolutions, not in launching kernels, so graphs gain
+little: 5 to 20 % for TensorRT FP16, nothing for ONNX Runtime.
 
 ## Which backend to use
 

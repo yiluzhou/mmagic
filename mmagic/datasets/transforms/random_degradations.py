@@ -511,7 +511,10 @@ class RandomVideoCompression:
             for img in imgs:
                 img = img.astype(np.uint8)
                 frame = av.VideoFrame.from_ndarray(img, format='rgb24')
-                frame.pict_type = 'NONE'
+                # PyAV 14 takes the PictureType enum, earlier versions a str
+                frame.pict_type = getattr(
+                    getattr(av.video.frame, 'PictureType', None), 'NONE',
+                    'NONE')
                 for packet in stream.encode(frame):
                     container.mux(packet)
 

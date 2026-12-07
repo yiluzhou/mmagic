@@ -34,9 +34,10 @@ class TestWrapper(TestCase):
             dict(type='ControlNetModel', from_config=config_path))
         model.init_weights()  # test init_weights without warning
         model_str = repr(model)
-        self.assertIn(
-            'Wrapped Module Class: <class '
-            '\'diffusers.models.controlnet.ControlNetModel\'>', model_str)
+        from diffusers import ControlNetModel
+
+        # the module of ControlNetModel depends on the diffusers version
+        self.assertIn(f'Wrapped Module Class: {ControlNetModel}', model_str)
         self.assertIn('Wrapped Module Name: ControlNetModel', model_str)
         self.assertIn(f'From Config: {config_path}', model_str)
 

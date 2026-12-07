@@ -1,5 +1,7 @@
 # Copyright (c) OpenMMLab. All rights reserved.
 import warnings
+from collections import deque
+from concurrent.futures import ThreadPoolExecutor
 from typing import Dict, List, Sequence, Union
 
 import torch
@@ -13,6 +15,56 @@ from .loop_utils import is_evaluator, update_and_check_evaluator
 
 DATALOADER_TYPE = Union[DataLoader, Dict, List]
 EVALUATOR_TYPE = Union[Evaluator, Dict, List]
+
+
+class _MetricWorker:
+    """Runs ``Evaluator.process`` on a background thread, one batch after the
+    other, while the loop runs the model on the next batches.
+
+    Only for batches whose metrics are all sample-wise metrics computed on the
+    CPU (PSNR, SSIM, MAE, ...): they keep one result per sample in the order of
+    the calls, so the results, and the final metrics, are the same as when the
+    loop processes each batch itself. Other metrics (the generation metrics,
+    which run networks on the GPU) are processed in the loop, after the batches
+    still pending. At most ``max_pending`` batches wait for their metrics.
+    """
+
+    def __init__(self, max_pending: int = 2):
+        self.max_pending = max_pending
+        self._pool = None
+        self._pending = deque()
+
+    @staticmethod
+    def _cpu_sample_wise(metrics) -> bool:
+        from mmagic.evaluation.metrics.base_sample_wise_metric import \
+            BaseSampleWiseMetric
+        return bool(metrics) and all(
+            isinstance(m, BaseSampleWiseMetric)
+            and str(getattr(m, 'device', 'cpu')) == 'cpu' for m in metrics)
+
+    def process(self, evaluator, outputs, data_batch, metrics):
+        if not self._cpu_sample_wise(metrics):
+            self.wait()
+            evaluator.process(outputs, data_batch, metrics)
+            return
+        if self._pool is None:
+            self._pool = ThreadPoolExecutor(
+                1, thread_name_prefix='mmagic_metrics')
+        while len(self._pending) >= self.max_pending:
+            self._pending.popleft().result()
+        self._pending.append(
+            self._pool.submit(evaluator.process, outputs, data_batch, metrics))
+
+    def wait(self):
+        """Wait for the pending batches; raise the first error."""
+        while self._pending:
+            self._pending.popleft().result()
+
+    def close(self):
+        self.wait()
+        if self._pool is not None:
+            self._pool.shutdown()
+            self._pool = None
 
 
 @LOOPS.register_module()
@@ -188,6 +240,7 @@ class MultiValLoop(BaseLoop):
 
         multi_metric = dict()
         idx_counter = 0
+        self._metric_worker = _MetricWorker()
         self._total_length = 0
 
         # 1. prepare all metrics and get the total length
@@ -230,10 +283,13 @@ class MultiValLoop(BaseLoop):
 
             # 2.3 generate images
             metrics_sampler_list = metrics_sampler_lists[idx]
-            for metrics, sampler in metrics_sampler_list:
-                for data in sampler:
-                    self.run_iter(idx_counter, data, metrics)
-                    idx_counter += 1
+            try:
+                for metrics, sampler in metrics_sampler_list:
+                    for data in sampler:
+                        self.run_iter(idx_counter, data, metrics)
+                        idx_counter += 1
+            finally:
+                self._metric_worker.close()
 
             # 2.4 evaluate metrics and update multi_metric
             metrics = self.evaluator.evaluate()
@@ -262,7 +318,11 @@ class MultiValLoop(BaseLoop):
         # outputs should be sequence of BaseDataElement
         with autocast(enabled=self.fp16):
             outputs = self._runner.model.val_step(data_batch)
-        self.evaluator.process(outputs, data_batch, metrics)
+        worker = getattr(self, '_metric_worker', None)
+        if worker is None:
+            self.evaluator.process(outputs, data_batch, metrics)
+        else:
+            worker.process(self.evaluator, outputs, data_batch, metrics)
         self._runner.call_hook(
             'after_val_iter',
             batch_idx=idx,
@@ -439,6 +499,7 @@ class MultiTestLoop(BaseLoop):
 
         multi_metric = dict()
         idx_counter = 0
+        self._metric_worker = _MetricWorker()
         self._total_length = 0
 
         # 1. prepare all metrics and get the total length
@@ -481,10 +542,13 @@ class MultiTestLoop(BaseLoop):
 
             # 2.3 generate images
             metrics_sampler_list = metrics_sampler_lists[idx]
-            for metrics, sampler in metrics_sampler_list:
-                for data in sampler:
-                    self.run_iter(idx_counter, data, metrics)
-                    idx_counter += 1
+            try:
+                for metrics, sampler in metrics_sampler_list:
+                    for data in sampler:
+                        self.run_iter(idx_counter, data, metrics)
+                        idx_counter += 1
+            finally:
+                self._metric_worker.close()
 
             # 2.4 evaluate metrics and update multi_metric
             metrics = self.evaluator.evaluate()
@@ -513,7 +577,11 @@ class MultiTestLoop(BaseLoop):
         # outputs should be sequence of BaseDataElement
         with autocast(enabled=self.fp16):
             outputs = self._runner.model.test_step(data_batch)
-        self.evaluator.process(outputs, data_batch, metrics)
+        worker = getattr(self, '_metric_worker', None)
+        if worker is None:
+            self.evaluator.process(outputs, data_batch, metrics)
+        else:
+            worker.process(self.evaluator, outputs, data_batch, metrics)
         self._runner.call_hook(
             'after_test_iter',
             batch_idx=idx,

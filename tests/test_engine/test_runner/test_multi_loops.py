@@ -207,6 +207,39 @@ class TestLoop(TestCase):
         self._test_run(False)  # test
 
 
+def test_metric_worker():
+    """Sample-wise CPU metrics are processed on a thread, in order; other
+    metrics in the loop, after the pending batches."""
+    import threading
+
+    import pytest
+
+    from mmagic.engine.runner.multi_loops import _MetricWorker
+    from mmagic.evaluation import PSNR
+
+    seen = []
+
+    class Recorder:
+
+        def process(self, outputs, data_batch, metrics):
+            seen.append((outputs, threading.current_thread().name))
+            if outputs == 'fail':
+                raise RuntimeError('metric failed')
+
+    worker = _MetricWorker(max_pending=2)
+    cpu_metrics = [PSNR()]
+    for i in range(5):
+        worker.process(Recorder(), i, None, cpu_metrics)
+    worker.process(Recorder(), 'gpu', None, [MagicMock()])
+    assert [s[0] for s in seen] == [0, 1, 2, 3, 4, 'gpu']
+    assert all(s[1].startswith('mmagic_metrics') for s in seen[:5])
+    assert seen[5][1] == threading.current_thread().name
+    worker.process(Recorder(), 'fail', None, cpu_metrics)
+    with pytest.raises(RuntimeError):
+        worker.close()
+    worker.close()
+
+
 def teardown_module():
     import gc
     gc.collect()

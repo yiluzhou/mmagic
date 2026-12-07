@@ -81,7 +81,13 @@ class TokenizerWrapper:
         Args:
             tokens (Union[str, List[str]]): The tokens to be added.
         """
-        num_added_tokens = self.wrapped.add_tokens(tokens, *args, **kwargs)
+        # transformers 5 adds tokens that are already in the vocabulary;
+        # earlier versions skipped them, which the check below relies on
+        vocab = self.wrapped.get_vocab()
+        tokens_list = [tokens] if isinstance(tokens, str) else list(tokens)
+        new_tokens = [t for t in tokens_list if str(t) not in vocab]
+        num_added_tokens = self.wrapped.add_tokens(new_tokens, *args, **
+                                                   kwargs) if new_tokens else 0
         assert num_added_tokens != 0, (
             f'The tokenizer already contains the token {tokens}. Please pass '
             'a different `placeholder_token` that is not already in the '
@@ -189,9 +195,12 @@ class TokenizerWrapper:
             return output
 
         for placeholder_token, tokens in self.token_map.items():
-            merged_tokens = ' '.join(tokens)
-            if merged_tokens in text:
-                text = text.replace(merged_tokens, placeholder_token)
+            # transformers < 5 decodes added tokens separated by spaces,
+            # transformers 5 without
+            for sep in (' ', ''):
+                merged_tokens = sep.join(tokens)
+                if merged_tokens in text:
+                    text = text.replace(merged_tokens, placeholder_token)
         return text
 
     def __call__(self,
@@ -243,7 +252,16 @@ class TokenizerWrapper:
         Returns:
             Union[str, List[str]]: The decoded text.
         """
+        # remove the spaces before punctuation, as the CLIP tokenizer of
+        # transformers < 5 did by default (transformers 5 ignores
+        # clean_up_tokenization_spaces for it)
+        clean_up = kwargs.pop('clean_up_tokenization_spaces', True)
         text = self.wrapped.decode(token_ids, *args, **kwargs)
+        if clean_up:
+            if isinstance(text, str):
+                text = self.wrapped.clean_up_tokenization(text)
+            else:
+                text = [self.wrapped.clean_up_tokenization(t) for t in text]
         if return_raw:
             return text
         replaced_text = self.replace_text_with_placeholder_tokens(text)

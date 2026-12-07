@@ -45,7 +45,7 @@ class TTSRDiscriminator(BaseModule):
         """
 
         x = self.body(x)
-        x = x.view(x.size(0), -1)
+        x = x.reshape(x.size(0), -1)
         x = self.last(x)
 
         return x

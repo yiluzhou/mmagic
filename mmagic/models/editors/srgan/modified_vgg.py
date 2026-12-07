@@ -93,7 +93,7 @@ class ModifiedVGG(BaseModule):
         feat = self.lrelu(self.bn4_1(
             self.conv4_1(feat)))  # output spatial size: (4, 4)
 
-        feat = feat.view(feat.size(0), -1)
+        feat = feat.reshape(feat.size(0), -1)
         feat = self.lrelu(self.linear1(feat))
         out = self.linear2(feat)
         return out

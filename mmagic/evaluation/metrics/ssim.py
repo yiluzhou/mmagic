@@ -1,4 +1,5 @@
 # Copyright (c) OpenMMLab. All rights reserved.
+from concurrent.futures import ThreadPoolExecutor
 from typing import Optional
 
 import cv2
@@ -175,8 +176,16 @@ def ssim(img1,
     img1 = to_numpy(img1)
     img2 = to_numpy(img2)
 
-    ssims = []
-    for i in range(img1.shape[2]):
-        ssims.append(_ssim(img1[..., i], img2[..., i]))
+    # the channels are independent: compute them on threads (OpenCV and
+    # NumPy release the GIL), each exactly as before, and average them in
+    # the same order
+    channels = range(img1.shape[2])
+    if len(channels) > 1:
+        with ThreadPoolExecutor(len(channels)) as pool:
+            ssims = list(
+                pool.map(lambda i: _ssim(img1[..., i], img2[..., i]),
+                         channels))
+    else:
+        ssims = [_ssim(img1[..., i], img2[..., i]) for i in channels]
 
     return np.array(ssims).mean()

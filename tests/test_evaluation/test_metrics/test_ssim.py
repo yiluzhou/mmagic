@@ -1,4 +1,5 @@
 # Copyright (c) OpenMMLab. All rights reserved.
+import importlib
 from copy import deepcopy
 
 import numpy as np
@@ -74,6 +75,20 @@ def test_calculate_ssim():
     np.testing.assert_almost_equal(ssim_result, 0.9130623)
     ssim_result = ssim(img_hwc_1, img_hwc_2, crop_border=0, convert_to='Y')
     np.testing.assert_almost_equal(ssim_result, 0.9987801)
+
+
+def test_ssim_channels_on_threads():
+    """ssim() averages the channels' SSIM in order, to the last bit."""
+    from mmagic.evaluation.metrics.metrics_utils import img_transform
+    from mmagic.utils import to_numpy
+    _ssim = importlib.import_module('mmagic.evaluation.metrics.ssim')._ssim
+    rng = np.random.default_rng(0)
+    img1 = (rng.random((3, 70, 90)) * 255).astype(np.float32)
+    img2 = np.clip(img1 + rng.normal(0, 8, img1.shape), 0, 255)
+    a = to_numpy(img_transform(img1, crop_border=4, input_order='CHW'))
+    b = to_numpy(img_transform(img2, crop_border=4, input_order='CHW'))
+    expected = np.array([_ssim(a[..., i], b[..., i]) for i in range(3)]).mean()
+    assert ssim(img1, img2, crop_border=4, input_order='CHW') == expected
 
 
 def teardown_module():

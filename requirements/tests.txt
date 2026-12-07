@@ -9,7 +9,7 @@ controlnet_aux
 # pytest-runner
 # yapf
 coverage
-imageio-ffmpeg==0.4.4
+imageio-ffmpeg
 interrogate
 mmdet >= 3.0.0
 pytest

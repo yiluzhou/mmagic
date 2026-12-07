@@ -6,7 +6,7 @@ from mmagic.engine import LogProcessor as LogProcessor
 
 class TestLogProcessor:
 
-    def setup(self):
+    def setup_method(self):
         runner = MagicMock()
         runner.epoch = 1
         runner.iter = 10

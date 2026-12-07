@@ -125,6 +125,7 @@ def snr(gt,
     signal = ((gt)**2).mean()
     noise = ((gt - pred)**2).mean()
 
-    result = 10. * np.log10(signal / noise)
+    # float64 for the last product, as with NumPy 1 (NEP 50)
+    result = 10. * float(np.log10(signal / noise))
 
     return result

@@ -126,6 +126,8 @@ def psnr(img1,
     if mse_value == 0:
         result = float('inf')
     else:
-        result = 20. * np.log10(255. / np.sqrt(mse_value))
+        # float64 from the division on, as with NumPy 1 (NumPy 2 keeps a
+        # float32 scalar divided by a Python float in float32)
+        result = 20. * np.log10(255. / float(np.sqrt(mse_value)))
 
     return result
